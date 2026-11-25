@@ -55,7 +55,7 @@ jobs:
       - name: 組出要發佈的檔案
         run: |
           mkdir -p _site/icons
-          cp index.html manifest.webmanifest sw.js _site/
+          cp index.html manifest.webmanifest sw.js robots.txt sitemap.xml _site/
           cp icons/*.svg icons/*.png _site/icons/
           ls -R _site
       - uses: actions/configure-pages@v5

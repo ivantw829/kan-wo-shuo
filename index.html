@@ -5,19 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
-<meta name="description" content="在很吵、不能出聲、或說不出話的時候，打字後用全螢幕黑底黃字大字給對方看。">
+<meta name="description" content="免費免安裝的線上全螢幕大字溝通工具。在吵雜環境、圖書館、喉嚨不適或聽障輔助溝通時，打字即可用高對比黑底黃字楷體大字顯示，支援常用句、180° 翻轉、螢幕常亮與離線使用。">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="看我說">
 <meta name="application-name" content="看我說">
+<link rel="canonical" href="https://ivantw829.github.io/kan-wo-shuo/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="看我說">
-<meta property="og:description" content="在很吵、不能出聲、或說不出話的時候，打字後用全螢幕黑底黃字大字給對方看。">
+<meta property="og:site_name" content="看我說">
+<meta property="og:title" content="看我說 — 免費線上全螢幕大字溝通工具｜黑底黃字大字報">
+<meta property="og:description" content="免費免安裝的線上全螢幕大字溝通工具。在吵雜環境、圖書館、喉嚨不適或聽障輔助溝通時，打字即可用高對比黑底黃字楷體大字顯示，支援常用句、180° 翻轉、螢幕常亮與離線使用。">
 <meta property="og:url" content="https://ivantw829.github.io/kan-wo-shuo/">
-<meta property="og:image" content="https://ivantw829.github.io/kan-wo-shuo/icons/icon-512.png">
+<meta property="og:image" content="https://ivantw829.github.io/kan-wo-shuo/icons/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="看我說 — 免費線上全螢幕黑底黃字楷體大字溝通工具">
 <meta property="og:locale" content="zh_TW">
-<title>看我說</title>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="看我說 — 免費線上全螢幕大字溝通工具">
+<meta name="twitter:description" content="免費免安裝，打字即可用高對比黑底黃字楷體全螢幕大字給對方看。支援常用句、180° 翻轉、螢幕常亮與離線使用。">
+<meta name="twitter:image" content="https://ivantw829.github.io/kan-wo-shuo/icons/og-image.png">
+<meta name="twitter:image:alt" content="看我說 — 免費線上全螢幕黑底黃字楷體大字溝通工具">
+<title>看我說 — 免費線上全螢幕大字溝通工具｜黑底黃字大字報</title>
 <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -39,17 +50,21 @@
   }
   * { box-sizing: border-box; }
   html, body {
-    margin: 0; height: 100%;
+    margin: 0; min-height: 100%;
     background: var(--bg); color: var(--fg);
     font-family: var(--kai);
     -webkit-tap-highlight-color: transparent;
   }
   body { overscroll-behavior: none; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
 
   /* ---------- 輸入畫面 ---------- */
   #editor {
     display: flex; flex-direction: column; gap: 12px;
-    height: 100dvh; min-height: 100%;
+    min-height: 100dvh;
     padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
              max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
@@ -166,12 +181,37 @@
     transition: opacity .6s; pointer-events: none;
   }
   #tapHint.gone { opacity: 0; }
+  /* ---------- 關於與常見問題（預設收合，不佔用第一屏操作空間） ---------- */
+  #about {
+    font-size: 14px; color: var(--fg-dim);
+    border-top: 1px solid var(--fg-faint);
+    padding-top: 6px;
+  }
+  #about > summary {
+    cursor: pointer; text-align: center; list-style: none;
+    padding: 4px 0; user-select: none; -webkit-user-select: none;
+  }
+  #about > summary::-webkit-details-marker { display: none; }
+  #about > summary::after { content: ' ▾'; }
+  #about[open] > summary::after { content: ' ▴'; }
+  .about-body {
+    max-width: 720px; margin: 10px auto 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--fg-faint); border-radius: 12px;
+    line-height: 1.65;
+  }
+  .about-body h2 { font-size: 17px; color: var(--fg); margin: 12px 0 6px; }
+  .about-body h2:first-child { margin-top: 0; }
+  .about-body h3 { font-size: 15px; color: var(--fg); margin: 10px 0 4px; }
+  .about-body p { margin: 0 0 8px; }
+  .about-body p:last-child { margin-bottom: 0; }
 </style>
 </head>
 <body>
 
 <main id="editor">
-  <textarea id="input" placeholder="在這裡打字，按 Enter 全螢幕" autofocus
+  <h1 class="sr-only">看我說 — 免費線上全螢幕大字輔助溝通工具</h1>
+  <textarea id="input" aria-label="輸入要全螢幕顯示的文字" placeholder="在這裡打字，按 Enter 全螢幕" autofocus
             autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"></textarea>
 
   <div class="row">
@@ -204,6 +244,25 @@
     <span class="kb">Enter 全螢幕 · Shift+Enter 換行 · 全螢幕時點一下或按 Esc 返回</span>
     <span class="touch">按「全螢幕」顯示 · 全螢幕時點一下螢幕返回</span>
   </div>
+
+  <details id="about">
+    <summary>關於看我說・使用說明與常見問題</summary>
+    <div class="about-body">
+      <h2>適用情境與功能特色</h2>
+      <p>「看我說」是一款免費、免安裝、不需帳號的線上全螢幕大字輔助溝通工具（大字報）。無論是聽障或重聽人士、喉嚨不適或術後暫時無法發聲，或身處演唱會、工地、圖書館、醫院病房與隔著玻璃窗口溝通，只要打字就能以高對比黑底黃字楷體大字呈現給對方看。</p>
+      <p>內建字級上限切換（大／中／小）、一鍵全螢幕常用句與拖曳排序管理、JSON 匯出與匯入備份、最近說過紀錄、180° 畫面翻轉、螢幕常亮與草稿自動保存，所有資料僅儲存在你的瀏覽器本機，不傳送至任何伺服器。</p>
+
+      <h2>常見問題</h2>
+      <h3>「看我說」需要安裝 App 或連網才能使用嗎？</h3>
+      <p>不需要安裝 App，也不用註冊帳號。用手機或電腦瀏覽器打開網頁就能使用；開啟過一次後支援離線使用，透過瀏覽器的「加入主畫面」即可像原生 App 一樣隨時開啟。</p>
+
+      <h3>「翻轉」功能有什麼用途？</h3>
+      <p>開啟「翻轉」後，全螢幕顯示的文字會旋轉 180°，方便你將手機平放在桌上或櫃檯，直接讓對面的人正面閱讀大字內容。</p>
+
+      <h3>我輸入的文字與常用句會上傳到伺服器嗎？</h3>
+      <p>不會。所有輸入草稿、常用句與最近說過紀錄都只儲存在你裝置的瀏覽器本機（localStorage）中，完全保護隱私，並可在管理模式中匯出或匯入 JSON 備份。</p>
+    </div>
+  </details>
 </main>
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastUndo" type="button" hidden>復原</button></div>
@@ -586,6 +645,68 @@
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
   }
 })();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "看我說",
+  "alternateName": ["看我說全螢幕大字溝通工具", "線上黑底黃字大字報", "輔助溝通大字網頁"],
+  "description": "免費免安裝的線上全螢幕大字溝通工具。在吵雜環境、圖書館、喉嚨不適或聽障輔助溝通時，打字即可用高對比黑底黃字楷體大字顯示，支援常用句、180° 翻轉、螢幕常亮與離線使用。",
+  "url": "https://ivantw829.github.io/kan-wo-shuo/",
+  "image": "https://ivantw829.github.io/kan-wo-shuo/icons/og-image.png",
+  "inLanguage": "zh-Hant",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "需要啟用 JavaScript 的現代瀏覽器",
+  "featureList": [
+    "高對比黑底黃字楷體全螢幕自動縮放大字",
+    "大／中／小字級上限切換",
+    "常用句一鍵全螢幕、拖曳排序與 JSON 匯出匯入",
+    "180 度畫面翻轉給對面的人閱讀",
+    "全螢幕螢幕常亮（Wake Lock）",
+    "支援 PWA 加入主畫面與離線使用"
+  ],
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "TWD"
+  }
+}
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "「看我說」需要安裝 App 或連網才能使用嗎？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不需要安裝 App，也不用註冊帳號。用手機或電腦瀏覽器打開網頁就能使用；開啟過一次後支援離線使用，透過瀏覽器的「加入主畫面」即可像原生 App 一樣隨時開啟。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "「翻轉」功能有什麼用途？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "開啟「翻轉」後，全螢幕顯示的文字會旋轉 180°，方便你將手機平放在桌上或櫃檯，直接讓對面的人正面閱讀大字內容。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "我輸入的文字與常用句會上傳到伺服器嗎？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不會。所有輸入草稿、常用句與最近說過紀錄都只儲存在你裝置的瀏覽器本機（localStorage）中，完全保護隱私，並可在管理模式中匯出或匯入 JSON 備份。"
+      }
+    }
+  ]
+}
 </script>
 </body>
 </html>

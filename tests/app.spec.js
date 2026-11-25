@@ -282,3 +282,26 @@ test.describe('離線', () => {
     await expect(page.locator('#showBtn')).toBeVisible();
   });
 });
+
+test.describe('SEO 與結構化資料', () => {
+  test('包含必要的 Meta、Canonical、H1 與合法 JSON-LD', async ({ page }) => {
+    await open(page);
+    await expect(page).toHaveTitle(/看我說/);
+    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://ivantw829.github.io/kan-wo-shuo/');
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /全螢幕/);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /icons\/og-image\.png$/);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+
+    const schemas = await page.evaluate(() =>
+      [...document.querySelectorAll('script[type="application/ld+json"]')].map((el) => JSON.parse(el.textContent))
+    );
+    expect(schemas.some((s) => s['@type'] === 'WebApplication')).toBe(true);
+    const faq = schemas.find((s) => s['@type'] === 'FAQPage');
+    expect(faq).toBeTruthy();
+    const aboutText = await page.locator('#about').textContent();
+    for (const q of faq.mainEntity) {
+      expect(aboutText).toContain(q.name);
+    }
+  });
+});

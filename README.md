@@ -1,10 +1,10 @@
 <p align="center"><img src="icons/icon-512.png" width="120" alt="看我說 icon"></p>
 
-<h1 align="center">看我說</h1>
+# 看我說
 
-<p align="center">在很吵、不能出聲、或說不出話的時候，打字給對方看。</p>
+[線上使用](https://ivantw829.github.io/kan-wo-shuo/)
 
----
+看我說是輔助溝通的網頁工具，在很吵、不能出聲、或說不出話的時候，打字給對方看。
 
 打字後按 Enter，整個螢幕會變成**黑底黃字的楷體大字**，文字自動縮放到適合的大小，舉起手機就能讓對方看清楚。
 
@@ -62,7 +62,7 @@ npm run serve
 依序使用裝置上有的楷體：標楷體（BiauKai / DFKai-SB）→ 楷體-繁（Kaiti TC）→ 其他楷體。
 手機通常沒有內建楷體，會改用 Google Fonts 的 **霞鶩文楷 TC**（LXGW WenKai TC）。
 
-## 檔案
+## 專案結構
 
 ```
 index.html              整個網頁（HTML + CSS + JS，沒有建置步驟）

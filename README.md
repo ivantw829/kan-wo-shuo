@@ -10,10 +10,10 @@
 
 <p align="center">
   <a href="https://github.com/ivantw829/kan-wo-shuo/actions/workflows/pages.yml"><img src="https://img.shields.io/github/actions/workflow/status/ivantw829/kan-wo-shuo/pages.yml?branch=main&label=%E6%B8%AC%E8%A9%A6%E8%88%87%E9%83%A8%E7%BD%B2" alt="測試與部署"></a>
-  <img src="https://img.shields.io/badge/Web-PWA-000000" alt="Web PWA">
-  <img src="https://img.shields.io/badge/%E7%9B%B8%E4%BE%9D%E5%A5%97%E4%BB%B6-0-000000" alt="零相依套件">
+  <img src="https://img.shields.io/badge/Web-PWA-3d3d3d" alt="Web PWA">
+  <img src="https://img.shields.io/badge/%E7%9B%B8%E4%BE%9D%E5%A5%97%E4%BB%B6-0-3d3d3d" alt="零相依套件">
   <img src="https://img.shields.io/badge/%E8%B3%87%E6%96%99-%E5%8F%AA%E5%AD%98%E5%9C%A8%E6%9C%AC%E6%A9%9F-FFD500" alt="資料只存在本機">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-000000" alt="MIT License"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3d3d3d" alt="MIT License"></a>
 </p>
 
 <p align="center">

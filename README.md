@@ -1,12 +1,38 @@
 <p align="center">
-  <img src="./icons/icon.svg" width="128" height="128" alt="看我說圖示" />
+  <img src="icons/icon-192.png" width="96" height="96" alt="看我說圖示">
 </p>
 
-# 看我說
+<h1 align="center">看我說</h1>
 
-**[線上使用](https://ivantw829.github.io/kan-wo-shuo/)** ・ [加入主畫面](#安裝與使用) ・ [本地開發](#本地開發)
+<p align="center">
+  在很吵、不能出聲或說不出話的時候，打字給對方看。
+</p>
 
-看我說是輔助溝通的網頁工具，在很吵、不能出聲或說不出話的時候，打字給對方看。打字後按 Enter，整個螢幕會變成黑底黃字的楷體大字，文字依畫面大小自動縮放，舉起手機就能讓對方看清楚。按一下螢幕回到輸入畫面，剛才的字還在，可以接著改。
+<p align="center">
+  <a href="https://github.com/ivantw829/kan-wo-shuo/actions/workflows/pages.yml"><img src="https://img.shields.io/github/actions/workflow/status/ivantw829/kan-wo-shuo/pages.yml?branch=main&label=%E6%B8%AC%E8%A9%A6%E8%88%87%E9%83%A8%E7%BD%B2" alt="測試與部署"></a>
+  <img src="https://img.shields.io/badge/Web-PWA-000000" alt="Web PWA">
+  <img src="https://img.shields.io/badge/%E7%9B%B8%E4%BE%9D%E5%A5%97%E4%BB%B6-0-000000" alt="零相依套件">
+  <img src="https://img.shields.io/badge/%E8%B3%87%E6%96%99-%E5%8F%AA%E5%AD%98%E5%9C%A8%E6%9C%AC%E6%A9%9F-FFD500" alt="資料只存在本機">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-000000" alt="MIT License"></a>
+</p>
+
+<p align="center">
+  <a href="https://ivantw829.github.io/kan-wo-shuo/"><b>線上使用</b></a>
+  ・
+  <a href="#安裝與使用"><b>加入主畫面</b></a>
+  ・
+  <a href="#本地開發">本地開發</a>
+  ・
+  <a href="#授權">授權</a>
+</p>
+
+<p align="center">
+  <img src="icons/og-image.png" alt="看我說：免費線上全螢幕大字溝通工具" width="760">
+</p>
+
+---
+
+看我說是輔助溝通的網頁工具。打字後按 Enter，整個螢幕會變成黑底黃字的楷體大字，文字依畫面大小自動縮放，舉起手機就能讓對方看清楚。按一下螢幕回到輸入畫面，剛才的字還在，可以接著改。
 
 整個網站只有一個 `index.html`，沒有建置步驟，也不依賴任何套件。不需要帳號，不連任何伺服器，常用句與紀錄只存在你自己的瀏覽器裡。
 

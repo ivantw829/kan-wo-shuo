@@ -8,7 +8,7 @@
 - `manifest.webmanifest`、`sw.js`：離線與加入主畫面。`sw.js` 對同源與 Google Fonts 用 stale-while-revalidate（背景更新包在 `e.waitUntil`；離線導覽沒快取時退回 `'./'`），改 `index.html` 不必調版本號；只有 `PRECACHE` 清單變動（新增／改名檔案）才要調高 `CACHE`（目前 `kan-wo-shuo-v2`）。service worker 只在 `http(s)` 註冊，`file://` 與 `data:` 預覽不會有。
 - `icons/`：正式 icon。`icon.svg`（favicon，圓角）、`icon-192.png`、`icon-512.png`、`apple-touch-icon.png`（180px，滿版方形不透明，iOS 會自己切圓角）、`icon-maskable-512.png`（Android 主畫面用，由 `icon-512.png` 縮成 410px 四周補黑，指令見 README）。
 - `package.json`、`playwright.config.js`、`tests/`：**只給測試用**的開發工具（`@playwright/test`），網站本身不會載入。`tests/serve.mjs` 是不用套件的靜態伺服器（`npm run serve`，port 4173）。
-- `.github/workflows/pages.yml`：PR 與 push 都跑測試；`main` 測試通過才部署到 GitHub Pages（來源是「GitHub Actions」）。只發佈 `index.html`、`manifest.webmanifest`、`sw.js`、`icons/*.svg`、`icons/*.png`。**新增網站要用的檔案時，要一起加進這個 workflow 的複製步驟和 `sw.js` 的 `PRECACHE`。**
+- `.github/workflows/pages.yml`：PR 與 push 都跑測試；`main` 測試通過才部署到 GitHub Pages（來源是「GitHub Actions」）。只發佈 `index.html`、`manifest.webmanifest`、`sw.js`、`robots.txt`、`sitemap.xml`、`icons/*.svg`、`icons/*.png`（含社群預覽圖 `og-image.png`）。**新增網站要用的檔案時，要一起加進這個 workflow 的複製步驟和 `sw.js` 的 `PRECACHE`。**
 - `icons/options/`：備選設計 A（巨字「說」裁切）、B（印章「看我說」）、C（一點 + 小印「說」）、D（黃底黑「看」）。**目前正式使用 C**，是使用者選的。
 - `tools/make-icons.swift`：用 CoreText 把楷體字形轉成路徑，輸出 SVG（不依賴字型）與 PNG。改 icon 時改這個腳本再重產，不要手改 SVG。PNG 小尺寸用 `sips -z` 從 512 縮。
 

@@ -5,7 +5,8 @@
   "license": "MIT",
   "scripts": {
     "test": "playwright test",
-    "serve": "node tests/serve.mjs"
+    "serve": "node tests/serve.mjs",
+    "screenshots": "node tools/make-screenshots.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1"

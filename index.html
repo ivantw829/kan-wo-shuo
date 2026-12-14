@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
 <meta name="description" content="免費免安裝的線上全螢幕大字溝通工具。在吵雜環境、圖書館、喉嚨不適或聽障輔助溝通時，打字即可用高對比黑底黃字楷體大字顯示，支援常用句、180° 翻轉、螢幕常亮與離線使用。">
@@ -49,6 +49,7 @@
     --kai: "BiauKai", "標楷體", "DFKai-SB", "Kaiti TC", "TW-Kai", "STKaiti", "KaiTi", "LXGW WenKai TC", serif;
   }
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   html, body {
     margin: 0; min-height: 100%;
     background: var(--bg); color: var(--fg);
@@ -64,7 +65,8 @@
   /* ---------- 輸入畫面 ---------- */
   #editor {
     display: flex; flex-direction: column; gap: 12px;
-    min-height: 100dvh;
+    /* --vvh：iOS 鍵盤打開時的可見高度（visualViewport），讓「全螢幕」按鈕留在鍵盤上方 */
+    min-height: var(--vvh, 100dvh);
     padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
              max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
@@ -88,6 +90,8 @@
     border: 2px solid var(--fg-dim); border-radius: 12px;
     padding: 12px 16px; cursor: pointer;
     touch-action: manipulation;
+    /* 長按不要選字、不要跳出系統選單（常用句拖曳時特別容易誤觸） */
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
   button:active { background: var(--fg-faint); }
   #showBtn {
@@ -102,7 +106,8 @@
   .label button { position: relative; font-size: 15px; padding: 4px 10px; border-width: 1px; }
   /* 視覺上維持小按鈕，點擊熱區擴大到約 44px */
   .label button::after { content: ''; position: absolute; inset: -10px -8px; }
-  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+  /* overscroll-behavior-x：捲到底時不要觸發瀏覽器的「上一頁」手勢 */
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; overscroll-behavior-x: contain; scroll-padding-inline: 16px; }
   .chips::-webkit-scrollbar { display: none; }
   .chip {
     flex: 0 0 auto; position: relative;
@@ -117,8 +122,8 @@
     border-radius: 50%; width: 22px; height: 22px; line-height: 22px;
     font-size: 16px; text-align: center;
   }
-  /* 點擊熱區擴大到約 36px */
-  .chip .x::after { content: ''; position: absolute; inset: -7px; }
+  /* 點擊熱區擴大到 44px（手機建議的最小觸控尺寸） */
+  .chip .x::after { content: ''; position: absolute; inset: -11px; }
   .managing .chip .x { display: inline-block; }
   .managing .chips { flex-wrap: wrap; overflow: visible; }
   .managing .chip { touch-action: none; cursor: grab; border-style: dashed; }
@@ -156,7 +161,7 @@
     position: fixed; inset: 0; z-index: 10;
     display: none; align-items: center; justify-content: center;
     background: var(--bg);
-    cursor: pointer; user-select: none; -webkit-user-select: none;
+    cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     touch-action: manipulation;
   }
   #display.show { display: flex; }
@@ -181,6 +186,11 @@
     transition: opacity .6s; pointer-events: none;
   }
   #tapHint.gone { opacity: 0; }
+  /* ---------- 安裝到主畫面（瀏覽器允許安裝、或 iPhone/iPad 還沒加入主畫面時才出現） ---------- */
+  #installWrap { text-align: center; }
+  #installWrap[hidden] { display: none; }
+  #installBtn { font-size: 17px; padding: 10px 16px; }
+  #iosInstallHint { margin: 8px 0 0; font-size: 15px; color: var(--fg-dim); line-height: 1.5; }
   /* ---------- 關於與常見問題（預設收合，不佔用第一屏操作空間） ---------- */
   #about {
     font-size: 14px; color: var(--fg-dim);
@@ -245,6 +255,11 @@
     <span class="touch">按「全螢幕」顯示 · 全螢幕時點一下螢幕返回</span>
   </div>
 
+  <div id="installWrap" hidden>
+    <button id="installBtn" type="button" aria-controls="iosInstallHint">安裝到主畫面</button>
+    <p id="iosInstallHint" hidden>在 Safari 點「分享」⎋，再選「加入主畫面」</p>
+  </div>
+
   <details id="about">
     <summary>關於看我說・使用說明與常見問題</summary>
     <div class="about-body">
@@ -254,7 +269,7 @@
 
       <h2>常見問題</h2>
       <h3>「看我說」需要安裝 App 或連網才能使用嗎？</h3>
-      <p>不需要安裝 App，也不用註冊帳號。用手機或電腦瀏覽器打開網頁就能使用；開啟過一次後支援離線使用，透過瀏覽器的「加入主畫面」即可像原生 App 一樣隨時開啟。</p>
+      <p>不需要安裝 App，也不用註冊帳號。用手機或電腦瀏覽器打開網頁就能使用；開啟過一次後支援離線使用，按頁面下方的「安裝到主畫面」（或瀏覽器的「加入主畫面」），就能像原生 App 一樣從主畫面隨時開啟。</p>
 
       <h3>「翻轉」功能有什麼用途？</h3>
       <p>開啟「翻轉」後，全螢幕顯示的文字會旋轉 180°，方便你將手機平放在桌上或櫃檯，直接讓對面的人正面閱讀大字內容。</p>
@@ -481,6 +496,7 @@
   // 剛進入全螢幕的短時間內忽略「返回」，避免送出時的連點／同一個按鍵穿透，或對面的人誤觸
   const IGNORE_MS = 400;
   const justShown = () => Date.now() - shownAt < IGNORE_MS;
+  const finePointer = matchMedia('(hover: hover) and (pointer: fine)');
 
   function show(t) {
     t = (t ?? input.value).trim();
@@ -522,8 +538,11 @@
     releaseAwake();
     if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
     enteredFullscreen = false;
-    input.focus();
-    input.setSelectionRange(input.value.length, input.value.length);
+    // 觸控裝置返回時不聚焦：手機會跳出鍵盤蓋住常用句。有滑鼠鍵盤的裝置照常聚焦，方便接著打字
+    if (finePointer.matches) {
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
   }
 
   display.addEventListener('click', () => { if (!justShown()) hide(); });
@@ -640,6 +659,46 @@
   syncFlip();
   syncSize();
 
+  // ---------- 手機鍵盤：iOS 不會因為鍵盤縮小版面，用 visualViewport 的高度撐輸入畫面 ----------
+  const vv = window.visualViewport;
+  if (vv) {
+    const syncVvh = () => document.documentElement.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    vv.addEventListener('resize', syncVvh);
+    syncVvh();
+  }
+
+  // ---------- 安裝到主畫面（能用就用，不支援時入口不出現） ----------
+  const installWrap = $('installWrap'), installBtn = $('installBtn'), iosInstallHint = $('iosInstallHint');
+  const standaloneMq = matchMedia('(display-mode: standalone)');
+  const isStandalone = () => standaloneMq.matches || navigator.standalone === true;
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let installPrompt = null;
+  const hideInstall = () => { installWrap.hidden = true; iosInstallHint.hidden = true; installPrompt = null; };
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    if (isStandalone()) return;
+    installPrompt = e;
+    installWrap.hidden = false;
+  });
+  window.addEventListener('appinstalled', () => { hideInstall(); notify('已安裝，可以從主畫面開啟'); });
+  try { standaloneMq.addEventListener('change', () => { if (isStandalone()) hideInstall(); }); } catch {}
+  if (isIOS && !isStandalone()) {
+    installWrap.hidden = false;
+    installBtn.setAttribute('aria-expanded', 'false');
+  }
+  installBtn.addEventListener('click', async () => {
+    if (installPrompt) {
+      const p = installPrompt;
+      installPrompt = null;   // 瀏覽器只允許用一次
+      installWrap.hidden = true;
+      try { await p.prompt(); await p.userChoice; } catch {}
+    } else if (isIOS) {
+      iosInstallHint.hidden = !iosInstallHint.hidden;
+      installBtn.setAttribute('aria-expanded', String(!iosInstallHint.hidden));
+    }
+  });
+
   // ---------- 離線：註冊 service worker（file:// 或不支援時安靜略過） ----------
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
@@ -686,7 +745,7 @@
       "name": "「看我說」需要安裝 App 或連網才能使用嗎？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "不需要安裝 App，也不用註冊帳號。用手機或電腦瀏覽器打開網頁就能使用；開啟過一次後支援離線使用，透過瀏覽器的「加入主畫面」即可像原生 App 一樣隨時開啟。"
+        "text": "不需要安裝 App，也不用註冊帳號。用手機或電腦瀏覽器打開網頁就能使用；開啟過一次後支援離線使用，按頁面下方的「安裝到主畫面」（或瀏覽器的「加入主畫面」），就能像原生 App 一樣從主畫面隨時開啟。"
       }
     },
     {

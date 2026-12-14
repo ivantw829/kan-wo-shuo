@@ -10,6 +10,7 @@
 - `package.json`、`playwright.config.js`、`tests/`：**只給測試用**的開發工具（`@playwright/test`），網站本身不會載入。`tests/serve.mjs` 是不用套件的靜態伺服器（`npm run serve`，port 4173）。
 - `.github/workflows/pages.yml`：PR 與 push 都跑測試；`main` 測試通過才部署到 GitHub Pages（來源是「GitHub Actions」）。只發佈 `index.html`、`manifest.webmanifest`、`sw.js`、`robots.txt`、`sitemap.xml`、`icons/*.svg`、`icons/*.png`（含社群預覽圖 `og-image.png`）。**新增網站要用的檔案時，要一起加進這個 workflow 的複製步驟和 `sw.js` 的 `PRECACHE`。**
 - `icons/options/`：備選設計 A（巨字「說」裁切）、B（印章「看我說」）、C（一點 + 小印「說」）、D（黃底黑「看」）。**目前正式使用 C**，是使用者選的。
+- `icons/screenshot-narrow.png`（1080×2400）、`icons/screenshot-wide.png`（1920×1080）：manifest 的安裝視窗截圖，由 `npm run screenshots`（`tools/make-screenshots.mjs`，用 Playwright 開 port 4174）產生；介面改版後重產。不進 `PRECACHE`，部署由 `cp icons/*.png` 涵蓋。
 - `tools/make-icons.swift`：用 CoreText 把楷體字形轉成路徑，輸出 SVG（不依賴字型）與 PNG。改 icon 時改這個腳本再重產，不要手改 SVG。PNG 小尺寸用 `sips -z` 從 512 縮。
 
 ## 設計規則
@@ -32,6 +33,8 @@
 - 匯出格式：`{ "app": "kan-wo-shuo", "version": 1, "phrases": [...] }`，檔名 `看我說-常用句.json`。匯入也接受純字串陣列，與現有常用句合併去重，接在後面。
 - 全螢幕時 `#editor` 設 `inert`，返回時拿掉。重算字級用 `ResizeObserver(display)` 加 rAF（`scheduleFit`），字型 `loadingdone` 也會重算；最小字級還放不下時 `#display` 加 `.overflow` 可捲動。
 - 進入全螢幕後 400ms（`IGNORE_MS`）內忽略點擊與 Enter／空白鍵返回，避免送出的按鍵穿透；Esc 不受限。
+- 安裝入口 `#installWrap`：收到 `beforeinstallprompt` 才顯示，點了呼叫 `prompt()`（只能用一次）；iPhone/iPad 非 standalone 時顯示，點了展開 `#iosInstallHint` 說明；standalone 或 `appinstalled` 後隱藏。
+- 手機：觸控裝置（非 `(hover: hover) and (pointer: fine)`）從全螢幕返回時**不聚焦**輸入框，避免跳出鍵盤；`visualViewport` 高度寫進 `--vvh` 給 `#editor`，iOS 鍵盤打開時按鈕留在鍵盤上方；viewport 有 `interactive-widget=resizes-content`。
 - 全螢幕 API 與 Wake Lock 都是「能用就用」，失敗要安靜略過（iPhone Safari 不支援元素全螢幕）。
 
 ## 測試

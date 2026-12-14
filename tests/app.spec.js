@@ -305,3 +305,82 @@ test.describe('SEO 與結構化資料', () => {
     }
   });
 });
+
+test.describe('安裝到主畫面', () => {
+  test('一般瀏覽器預設不顯示；收到 beforeinstallprompt 才出現，點了呼叫 prompt 並隱藏', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name === 'iphone-safari', 'iPhone 會直接顯示說明，另外測');
+    await open(page);
+    await expect(page.locator('#installWrap')).toBeHidden();
+    await page.evaluate(() => {
+      const e = new Event('beforeinstallprompt', { cancelable: true });
+      window.__prompted = 0;
+      e.prompt = () => { window.__prompted++; return Promise.resolve(); };
+      e.userChoice = Promise.resolve({ outcome: 'accepted' });
+      window.dispatchEvent(e);
+    });
+    await expect(page.locator('#installWrap')).toBeVisible();
+    await page.locator('#installBtn').click();
+    await expect(page.locator('#installWrap')).toBeHidden();
+    expect(await page.evaluate(() => window.__prompted)).toBe(1);
+  });
+
+  test('iPhone：顯示入口，點了展開「加入主畫面」說明', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'iphone-safari', '只在 iPhone 測');
+    await open(page);
+    await expect(page.locator('#installWrap')).toBeVisible();
+    await expect(page.locator('#iosInstallHint')).toBeHidden();
+    await page.locator('#installBtn').click();
+    await expect(page.locator('#iosInstallHint')).toBeVisible();
+    await expect(page.locator('#installBtn')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('appinstalled 後隱藏入口並提示', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => {
+      document.getElementById('installWrap').hidden = false;
+      window.dispatchEvent(new Event('appinstalled'));
+    });
+    await expect(page.locator('#installWrap')).toBeHidden();
+    await expect(page.locator('#toast')).toContainText('已安裝');
+  });
+
+  test('manifest 的截圖存在且尺寸正確', async ({ page }) => {
+    const manifest = JSON.parse(await readFile('manifest.webmanifest', 'utf8'));
+    expect(manifest.screenshots.map((s) => s.form_factor).sort()).toEqual(['narrow', 'wide']);
+    for (const s of manifest.screenshots) {
+      const png = await readFile(s.src);
+      // PNG IHDR：寬高在第 16、20 個位元組
+      expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`).toBe(s.sizes);
+    }
+    for (const icon of manifest.icons) {
+      const res = await page.request.get(icon.src);
+      expect(res.ok()).toBe(true);
+    }
+  });
+});
+
+test.describe('手機', () => {
+  test('觸控裝置從全螢幕返回不會聚焦輸入框（不跳鍵盤）；桌面會', async ({ page }, testInfo) => {
+    await open(page);
+    await page.evaluate(() => {
+      document.getElementById('input').value = '好';
+      document.getElementById('showBtn').click();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    const focused = await page.evaluate(() => document.activeElement && document.activeElement.id);
+    if (testInfo.project.name === 'desktop-chromium') expect(focused).toBe('input');
+    else expect(focused).not.toBe('input');
+  });
+
+  test('常用句的 × 點擊熱區至少 44px', async ({ page }) => {
+    await open(page);
+    await page.locator('#manageBtn').click();
+    const size = await page.evaluate(() => {
+      const x = document.querySelector('#phrases .chip .x');
+      const r = x.getBoundingClientRect();
+      const inset = parseFloat(getComputedStyle(x, '::after').top);
+      return Math.min(r.width, r.height) - inset * 2;
+    });
+    expect(size).toBeGreaterThanOrEqual(44);
+  });
+});

@@ -95,11 +95,12 @@
 
 | 平台 | 方式 |
 | :--- | :--- |
-| 手機 | 開啟 <https://ivantw829.github.io/kan-wo-shuo/>，從瀏覽器選單「加入主畫面」，之後就會像 App 一樣有圖示，離線也能開啟。 |
-| 電腦 | 開啟線上版，或直接用瀏覽器開啟 `index.html`。直接開檔案時不會有離線快取。 |
+| Android 手機 | 開啟 <https://ivantw829.github.io/kan-wo-shuo/>，按頁面下方的「安裝到主畫面」（或瀏覽器選單的「安裝應用程式」），之後就會像 App 一樣有圖示，離線也能開啟。 |
+| iPhone／iPad | 用 Safari 開啟，按頁面下方的「安裝到主畫面」看說明：點「分享」再選「加入主畫面」。 |
+| 電腦 | Chrome／Edge 開啟線上版後，按「安裝到主畫面」或網址列的安裝圖示，就會變成獨立視窗的 App。也可以直接用瀏覽器開啟 `index.html`，但直接開檔案時不會有離線快取。 |
 | 自己架設 | 把 `index.html`、`manifest.webmanifest`、`sw.js` 與 `icons/` 放到任何靜態網站空間即可。螢幕常亮與離線需要 HTTPS。 |
 
-開過一次之後，沒有網路也能使用，加到主畫面會更穩定。備援字型只會快取用過的字，離線時沒用過的字可能改用系統字型顯示。
+已經安裝過（從主畫面開啟）時不會再顯示安裝按鈕。開過一次之後，沒有網路也能使用，加到主畫面會更穩定。備援字型只會快取用過的字，離線時沒用過的字可能改用系統字型顯示。
 
 iPhone Safari 不支援網頁元素的全螢幕，畫面會改成填滿瀏覽器視窗，加到主畫面後開啟就不會有網址列。
 
@@ -137,12 +138,13 @@ iPhone Safari 不支援網頁元素的全螢幕，畫面會改成填滿瀏覽器
 
 ```text
 index.html              整個網頁（HTML、CSS、JS 都在裡面，沒有建置步驟）
-manifest.webmanifest    加入主畫面時的名稱、圖示與顏色
+manifest.webmanifest    安裝時的名稱、圖示、顏色與安裝視窗截圖
 sw.js                   Service Worker，讓網頁離線也能開
 robots.txt、sitemap.xml  搜尋引擎收錄設定
-icons/                  網頁圖示、社群分享預覽圖 og-image.png
+icons/                  網頁圖示、社群分享預覽圖 og-image.png、安裝截圖 screenshot-*.png
 icons/options/          圖示設計方案 A～D（不會部署）
 tools/make-icons.swift  產生圖示的腳本（macOS）
+tools/make-screenshots.mjs  產生安裝截圖的腳本
 tests/                  Playwright 測試與不用套件的本機伺服器
 .github/workflows/      測試通過後部署到 GitHub Pages
 .githooks/              commit 訊息格式檢查
@@ -164,6 +166,7 @@ git config commit.template .gitmessage && git config core.hooksPath .githooks
 | `npx playwright install chromium webkit` | 第一次測試前下載瀏覽器 |
 | `npm run serve` | 在 port 4173 啟動本機靜態伺服器 |
 | `npm test` | 執行端對端測試 |
+| `npm run screenshots` | 重新產生 manifest 的安裝截圖（介面改版後執行） |
 
 要在手機上試，可以讓手機和電腦連同一個 Wi-Fi，執行 `npm run serve` 後用手機開 `http://<電腦的 IP>:4173`。這種方式不是 HTTPS，所以螢幕常亮與離線快取不會生效。
 

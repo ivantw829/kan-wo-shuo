@@ -55,7 +55,7 @@ try {
     await page.evaluate(() => {
       document.getElementById('input').value = '請再說一次';
       document.getElementById('showBtn').click();
-      document.getElementById('tapHint').classList.add('gone');
+      for (const id of ['tapHint', 'displayTools']) document.getElementById(id).classList.add('gone');
     });
     await page.waitForTimeout(800);
     await page.screenshot({ path: out('screenshot-wide.png') });

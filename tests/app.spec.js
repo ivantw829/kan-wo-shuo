@@ -168,7 +168,7 @@ test.describe('常用句', () => {
     await open(page);
     await page.fill('#input', '請幫我叫計程車');
     await page.locator('#saveBtn').click();
-    await expect(page.locator('#saveBtn')).toHaveText('已加入 ✓');
+    await expect(page.locator('#saveBtn')).toHaveText('已加入');
     expect((await chipTexts(page, 'phrases'))[0]).toBe('請幫我叫計程車');
   });
 
@@ -242,6 +242,137 @@ test.describe('常用句', () => {
     await expect(page.locator('#toast')).toContainText('檔案格式不對');
     expect(await chipTexts(page, 'phrases')).toHaveLength(5);
   });
+});
+
+test.describe('修正過的問題', () => {
+  test('螢幕常亮：返回之後才拿到的鎖定要立刻釋放', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.__lock = { req: 0, rel: 0 };
+      Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: {
+        request: () => {
+          window.__lock.req++;
+          return new Promise((r) => setTimeout(() => r({ release: () => { window.__lock.rel++; return Promise.resolve(); } }), 100));
+        },
+      } });
+    });
+    await open(page);
+    await sayAndBack(page, ['好']);
+    await expect.poll(() => page.evaluate(() => window.__lock)).toEqual({ req: 1, rel: 1 });
+  });
+
+  test('草稿不是字串時當作沒有草稿', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => addEventListener('pagehide', () => localStorage.setItem('draft', '{"a":1}')));
+    await page.reload();
+    await expect(page.locator('#input')).toHaveValue('');
+  });
+
+  test('清除後可以復原；開始打新的字就收掉提示', async ({ page }) => {
+    await open(page);
+    await page.fill('#input', '打了很久的一段話');
+    await page.locator('#clearBtn').click();
+    await expect(page.locator('#input')).toHaveValue('');
+    await page.locator('#toastUndo').click();
+    await expect(page.locator('#input')).toHaveValue('打了很久的一段話');
+
+    await page.locator('#clearBtn').click();
+    await expect(page.locator('#toast')).toBeVisible();
+    await page.fill('#input', '新的');
+    await expect(page.locator('#toast')).toBeHidden();
+    // 本來就是空的，不用跳提示
+    await page.fill('#input', '');
+    await page.locator('#clearBtn').click();
+    await expect(page.locator('#toast')).toBeHidden();
+  });
+
+  test('讀屏讀得到全螢幕的文字，也有返回按鈕', async ({ page }) => {
+    await open(page);
+    await page.fill('#input', '我聽不到');
+    await page.locator('#showBtn').click();
+    await expect(page.getByRole('dialog', { name: '我聽不到' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '點一下返回' })).toBeAttached();
+  });
+
+  test('雙指放大時輸入畫面不會縮短', async ({ page, context }, testInfo) => {
+    test.skip(testInfo.project.name !== 'android-chrome', '用 CDP 模擬縮放');
+    await open(page);
+    const vvh = () => page.evaluate(() => parseFloat(document.documentElement.style.getPropertyValue('--vvh')));
+    const before = await vvh();
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 });
+    await expect.poll(() => page.evaluate(() => visualViewport.scale)).toBe(2);
+    await page.waitForTimeout(100);
+    expect(Math.abs((await vvh()) - before)).toBeLessThanOrEqual(2);
+  });
+
+  /** 用真的觸控事件滑動（Chromium） */
+  async function swipe(page, context, from, to) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+    for (let i = 1; i <= 12; i++) {
+      const p = { x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12 };
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [p] });
+      await page.waitForTimeout(16);
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  }
+
+  test('管理模式：手指在常用句上可以捲動頁面，拖把手才是排序', async ({ page, context }, testInfo) => {
+    test.skip(testInfo.project.name !== 'android-chrome', '用 CDP 模擬觸控');
+    const many = Array.from({ length: 60 }, (_, i) => `這是第${i}句常用的句子`);
+    await open(page, { phrases: many });
+    await page.locator('#manageBtn').tap();
+    const grip = await page.locator('#phrases .chip .grip').first().boundingBox();
+    const target = await page.locator('#phrases .chip').nth(2).boundingBox();
+    await swipe(page, context,
+      { x: grip.x + grip.width / 2, y: grip.y + grip.height / 2 },
+      { x: target.x + target.width * 0.8, y: target.y + target.height / 2 });
+    await expect.poll(async () => (await chipTexts(page, 'phrases')).slice(0, 3)).toEqual([many[1], many[2], many[0]]);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+
+    const text = await page.locator('#phrases .chip .t').nth(4).boundingBox();
+    const at = { x: text.x + text.width / 2, y: text.y + text.height / 2 };
+    await swipe(page, context, at, { x: at.x, y: at.y - 250 });
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
+    expect(await chipTexts(page, 'phrases')).toEqual([many[1], many[2], many[0], ...many.slice(3)]);
+  });
+
+  test('滑鼠可以拖整句排序', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chromium', '只在桌面測');
+    await open(page, { phrases: ['第一句', '第二句', '第三句'] });
+    await page.locator('#manageBtn').click();
+    const a = await page.locator('#phrases .chip .t').first().boundingBox();
+    const c = await page.locator('#phrases .chip').nth(2).boundingBox();
+    await page.mouse.move(a.x + 10, a.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(c.x + c.width * 0.9, c.y + c.height / 2, { steps: 12 });
+    await page.mouse.up();
+    expect(await chipTexts(page, 'phrases')).toEqual(['第二句', '第三句', '第一句']);
+  });
+
+  for (const width of [320, 360, 393]) {
+    test(`寬 ${width}px：四顆小按鈕同一列，標題列按鈕不壓到句子`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 740 });
+      await open(page);
+      const check = () => page.evaluate(() => {
+        const r = (el) => el.getBoundingClientRect();
+        const four = ['clearBtn', 'saveBtn', 'sizeBtn', 'flipBtn'].map((id) => r(document.getElementById(id)));
+        return {
+          rows: new Set(four.map((b) => Math.round(b.top))).size,
+          below: four[0].top >= r(document.getElementById('showBtn')).bottom,
+          noOverflow: document.documentElement.scrollWidth <= innerWidth,
+          labelClear: r(document.getElementById('manageBtn')).bottom <= r(document.querySelector('#phrases .chip')).top,
+        };
+      });
+      const ok = { rows: 1, below: true, noOverflow: true, labelClear: true };
+      expect(await check()).toEqual(ok);
+      // 文字變長的狀態也要放得下
+      await page.locator('#flipBtn').click();
+      await page.fill('#input', '好');
+      await page.locator('#saveBtn').click();
+      expect(await check()).toEqual(ok);
+    });
+  }
 });
 
 test.describe('最近說過', () => {

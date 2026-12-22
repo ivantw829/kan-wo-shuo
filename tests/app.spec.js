@@ -554,6 +554,51 @@ test.describe('離線', () => {
     await page.goto('./?from=homescreen');
     await expect(page.locator('#showBtn')).toBeVisible();
   });
+
+  /** 等 service worker 接手這個頁面 */
+  const controlled = (page) => page.waitForFunction(() => !!navigator.serviceWorker.controller);
+
+  test('從帶參數的網址進來，也會更新首頁的快取', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', '只在 Chromium 測 service worker');
+    await open(page);
+    await controlled(page);
+    await page.evaluate(async () => {
+      const cache = await caches.open('kan-wo-shuo-v2');
+      await cache.put('./', new Response('<p id="old">舊版</p>', { headers: { 'Content-Type': 'text/html' } }));
+    });
+    await page.goto('./?from=share');
+    await expect(page.locator('#old')).toBeVisible();   // 先給快取
+    await expect(async () => {
+      await page.goto('./?from=share');
+      await expect(page.locator('#showBtn')).toBeVisible({ timeout: 300 });
+    }).toPass({ timeout: 5000 });
+    // 帶參數的網址不會另外存一份
+    const keys = await page.evaluate(async () => (await (await caches.open('kan-wo-shuo-v2')).keys()).map((r) => r.url));
+    expect(keys.filter((k) => k.includes('from='))).toEqual([]);
+  });
+
+  test('換了字型網址時，不會拿到舊的字型 CSS', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', '只在 Chromium 測 service worker');
+    await open(page);
+    await controlled(page);
+    const css = await page.evaluate(async () => {
+      const cache = await caches.open('kan-wo-shuo-v2');
+      const url = 'https://fonts.googleapis.com/css2?family=';
+      await cache.put(url + 'old', new Response('舊的'));
+      await cache.put(url + 'new', new Response('新的'));
+      return (await fetch(url + 'new')).text();
+    });
+    expect(css).toBe('新的');
+  });
+
+  test('清舊快取時不動同網域其他專案的快取', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', '只在 Chromium 測 service worker');
+    await page.goto('./icons/icon.svg');   // 同網域但不會註冊 service worker 的頁面
+    await page.evaluate(() => Promise.all([caches.open('kan-wo-shuo-v1'), caches.open('other-app-v1')]));
+    await open(page);
+    await controlled(page);
+    expect((await page.evaluate(() => caches.keys())).sort()).toEqual(['kan-wo-shuo-v2', 'other-app-v1']);
+  });
 });
 
 test.describe('SEO 與結構化資料', () => {

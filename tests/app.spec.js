@@ -133,6 +133,148 @@ test.describe('全螢幕', () => {
   });
 });
 
+test.describe('全螢幕斷行', () => {
+  /** 送出文字，回傳畫面上每一行的內容 */
+  const linesOf = (page, content) => page.evaluate(async (s) => {
+    document.getElementById('input').value = s;
+    document.getElementById('showBtn').click();
+    await new Promise((r) => setTimeout(r, 100));
+    const el = document.getElementById('text'), range = document.createRange(), lines = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let last = null;
+    while (walker.nextNode()) {
+      const n = walker.currentNode;
+      for (let i = 0; i < n.length; i++) {
+        range.setStart(n, i); range.setEnd(n, i + 1);
+        const { top } = range.getBoundingClientRect();
+        if (last === null || Math.abs(top - last) > 20) { lines.push(''); last = top; }
+        lines[lines.length - 1] += n.data[i];
+      }
+    }
+    const result = { lines, content: el.textContent, font: parseFloat(el.style.fontSize), byWord: el.classList.contains('words') };
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return result;
+  }, content);
+
+  test('手機上不把詞拆成兩行，標點不在行首', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 740 });
+    await open(page);
+    const cases = {
+      '我聽不到，請用打字': ['聽不到', '打字'],
+      '請問洗手間在哪裡？': ['洗手間', '哪裡'],
+      '請問這班車有到台北車站嗎？': ['台北', '車站'],
+      '不好意思，我現在沒辦法說話': ['不好意思', '現在', '說話'],
+    };
+    for (const [s, words] of Object.entries(cases)) {
+      const r = await linesOf(page, s);
+      expect(r.content).toBe(s);
+      for (const w of words) expect(r.lines.some((l) => l.includes(w)), `${w}：${r.lines.join('／')}`).toBe(true);
+      for (const l of r.lines) expect(l).not.toMatch(/^[，。、？！：；」）]/);
+    }
+  });
+
+  test('放得下的時候，在標點處斷行', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 740 });
+    await open(page);
+    expect((await linesOf(page, '我聽不到，請用打字')).lines).toEqual(['我聽不到，', '請用打字']);
+    await page.setViewportSize({ width: 852, height: 393 });
+    expect((await linesOf(page, '不好意思，我現在沒辦法說話')).lines).toEqual(['不好意思，', '我現在沒辦法說話']);
+  });
+
+  test('依詞斷行會讓字小太多時，改回一般斷行', async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 852 });
+    await open(page, { size: '"大"' });
+    const r = await linesOf(page, '不好意思，我現在沒辦法說話');
+    expect(r.byWord).toBe(false);
+    expect(r.font).toBeGreaterThan(90);
+  });
+
+  test('保留換行，瀏覽器沒有 Intl.Segmenter 也能顯示', async ({ page }) => {
+    await open(page);
+    expect((await linesOf(page, '第一行\n第二行')).lines.map((l) => l.trim())).toEqual(['第一行', '第二行']);
+    await page.addInitScript(() => { delete Intl.Segmenter; });
+    const errors = await open(page);
+    const r = await linesOf(page, '我聽不到，請用打字');
+    expect(errors).toEqual([]);
+    expect(r).toMatchObject({ content: '我聽不到，請用打字', byWord: false });
+  });
+});
+
+test.describe('全螢幕的字級與翻轉按鈕', () => {
+  /** 進入全螢幕並等過 400ms 防誤觸 */
+  async function showText(page, content) {
+    await page.fill('#input', content);
+    await page.locator('#showBtn').click();
+    await expect(page.locator('#display')).toHaveClass(/show/);
+    await page.waitForTimeout(450);
+  }
+  const fontPx = (page) => page.evaluate(() => parseFloat(document.getElementById('text').style.fontSize));
+
+  test('切換後不會返回，和輸入畫面同步並保存', async ({ page }) => {
+    await open(page);
+    await showText(page, '好');
+    const mid = await fontPx(page);
+    await page.locator('#dSizeBtn').click();
+    await expect(page.locator('#dSizeBtn')).toHaveText('字級：大');
+    expect(await fontPx(page)).toBeGreaterThan(mid);
+    await page.locator('#dFlipBtn').click();
+    await expect(page.locator('#dFlipBtn')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#display')).toHaveClass(/show/);
+    await expect(page.locator('#display')).toHaveClass(/flip/);
+
+    // 用滑鼠或手指按過之後，Enter 還是返回，不會再切換一次
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#display')).not.toHaveClass(/show/);
+    await expect(page.locator('#sizeBtn')).toHaveText('字級：大');
+    await expect(page.locator('#flipBtn')).toHaveText('翻轉：開');
+    await page.reload();
+    await expect(page.locator('#sizeBtn')).toHaveText('字級：大');
+    await expect(page.locator('#flipBtn')).toHaveText('翻轉：開');
+  });
+
+  test('鍵盤聚焦在按鈕上時，Enter 是切換而不是返回', async ({ page }) => {
+    await open(page);
+    await showText(page, '好');
+    await page.locator('#dSizeBtn').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#dSizeBtn')).toHaveText('字級：大');
+    await expect(page.locator('#display')).toHaveClass(/show/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#display')).not.toHaveClass(/show/);
+  });
+
+  test('剛進入時按到不會切換', async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => {
+      document.getElementById('input').value = '好';
+      document.getElementById('showBtn').click();
+      document.getElementById('dSizeBtn').click();
+    });
+    await expect(page.locator('#dSizeBtn')).toHaveText('字級：中');
+    await expect(page.locator('#display')).toHaveClass(/show/);
+  });
+
+  test('幾秒後淡出，淡出後點那個位置會返回', async ({ page }) => {
+    await open(page);
+    await showText(page, '好');
+    const box = await page.locator('#dSizeBtn').boundingBox();
+    await expect(page.locator('#displayTools')).toHaveClass(/gone/, { timeout: 7000 });
+    await page.evaluate(({ x, y }) => document.elementFromPoint(x, y).click(), { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+    await expect(page.locator('#display')).not.toHaveClass(/show/);
+    await expect(page.locator('#sizeBtn')).toHaveText('字級：中');
+  });
+
+  test('淡出後移動滑鼠會再出現', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop-chromium', '只在桌面測');
+    await open(page);
+    await showText(page, '好');
+    await expect(page.locator('#displayTools')).toHaveClass(/gone/, { timeout: 7000 });
+    await page.mouse.move(200, 200);
+    await page.mouse.move(260, 220);
+    await expect(page.locator('#displayTools')).not.toHaveClass(/gone/);
+  });
+});
+
 test.describe('保存', () => {
   test('字級、翻轉、草稿重新整理後還在', async ({ page }) => {
     await open(page);

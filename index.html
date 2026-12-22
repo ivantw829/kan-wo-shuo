@@ -36,10 +36,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- 備用楷體：裝置上沒有標楷體時（例如 iPhone / Android）使用霞鶩文楷。
+     只載粗體：手機要下載的字型少約三分之一，一般粗細的小字也會用這一份。
      media="print" 再切回 all：不擋首次繪製；crossorigin：讓 service worker 拿到的不是 opaque 回應 -->
-<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet"
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap" rel="stylesheet"
       crossorigin media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" rel="stylesheet" crossorigin></noscript>
+<noscript><link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@700&display=swap" rel="stylesheet" crossorigin></noscript>
 <style>
   :root {
     --fg: #FFD500;
@@ -101,11 +102,17 @@
   }
   #showBtn:active { filter: brightness(.85); }
   button.on { background: var(--fg-faint); border-color: var(--fg); }
+  /* 手機：「全螢幕」獨占一列，其他四顆排在同一列（要放得下「字級：中」「翻轉：開」） */
+  @media (max-width: 560px) {
+    .row { gap: 8px; }
+    #showBtn { flex-basis: 100%; }
+    .row button:not(#showBtn) { flex: 1 1 auto; padding: 12px 4px; font-size: clamp(16px, 4.7vw, 20px); white-space: nowrap; }
+  }
 
-  .label { font-size: 16px; color: var(--fg-dim); margin: 2px 0 -4px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: baseline; }
-  .label button { position: relative; font-size: 15px; padding: 4px 10px; border-width: 1px; }
+  .label { font-size: 16px; color: var(--fg-dim); margin: 0 0 6px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
+  .label button { position: relative; font-size: 15px; padding: 7px 12px; border-width: 1px; }
   /* 視覺上維持小按鈕，點擊熱區擴大到約 44px */
-  .label button::after { content: ''; position: absolute; inset: -10px -8px; }
+  .label button::after { content: ''; position: absolute; inset: -9px -8px -6px; }
   /* overscroll-behavior-x：捲到底時不要觸發瀏覽器的「上一頁」手勢 */
   .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; overscroll-behavior-x: contain; scroll-padding-inline: 16px; }
   .chips::-webkit-scrollbar { display: none; }
@@ -126,7 +133,18 @@
   .chip .x::after { content: ''; position: absolute; inset: -11px; }
   .managing .chip .x { display: inline-block; }
   .managing .chips { flex-wrap: wrap; overflow: visible; }
-  .managing .chip { touch-action: none; cursor: grab; border-style: dashed; }
+  .managing .chip { cursor: grab; border-style: dashed; }
+  /* 拖曳把手：觸控只有這裡能拖（touch-action: none），手指放在句子上仍然可以捲動頁面 */
+  .chip .grip {
+    display: none; flex: 0 0 auto; align-self: stretch;
+    width: 40px; margin: -10px 0 -10px -14px;
+    touch-action: none; align-items: center; justify-content: center;
+  }
+  .chip .grip::before {
+    content: ''; width: 14px; height: 21px;
+    background: radial-gradient(circle at 3.5px 3.5px, currentColor 1.8px, transparent 2.3px) 0 0 / 7px 7px;
+  }
+  .managing .chip .grip { display: flex; }
   .chip.dragging { background: var(--fg); color: #000; border-style: solid; transform: scale(1.06); cursor: grabbing; z-index: 2; }
   .chip.dragging .x { background: #000; color: var(--fg); }
   .empty { color: var(--fg-dim); font-size: 17px; padding: 10px 0; }
@@ -144,7 +162,8 @@
   #toast {
     /* left/right + margin auto 置中：用 left:50% 的話寬度會被限制在半個畫面 */
     position: fixed; left: 0; right: 0; z-index: 5;
-    bottom: max(16px, env(safe-area-inset-bottom));
+    /* 100dvh - --vvh：iOS 鍵盤的高度，讓提示列留在鍵盤上方 */
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + max(0px, 100dvh - var(--vvh, 100dvh)));
     margin: 0 auto; width: max-content;
     display: none; align-items: center; gap: 12px;
     max-width: calc(100vw - 32px);
@@ -160,6 +179,9 @@
   #display {
     position: fixed; inset: 0; z-index: 10;
     display: none; align-items: center; justify-content: center;
+    /* 邊距要避開瀏海（橫放時在左右兩側）；fit() 會讀實際的 padding */
+    padding: max(16px, 4vmin, env(safe-area-inset-top)) max(16px, 4vmin, env(safe-area-inset-right))
+             max(16px, 4vmin, env(safe-area-inset-bottom)) max(16px, 4vmin, env(safe-area-inset-left));
     background: var(--bg);
     cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     touch-action: manipulation;
@@ -179,27 +201,39 @@
     word-break: normal;
     line-break: strict;
   }
-  #tapHint {
-    position: absolute; left: 0; right: 0;
-    bottom: max(12px, env(safe-area-inset-bottom));
-    text-align: center; font-size: 16px; color: var(--fg-dim);
-    transition: opacity .6s; pointer-events: none;
+  /* 依詞斷行：只在詞與詞之間的 <wbr> 換行 */
+  #text.words { word-break: keep-all; }
+  /* 全螢幕時調整字級與翻轉，幾秒後淡出；淡出後不能按，點下去就是返回 */
+  #displayTools {
+    position: fixed; display: flex; gap: 8px;
+    top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+    transition: opacity .6s;
   }
-  #tapHint.gone { opacity: 0; }
+  #displayTools button { background-color: var(--bg); font-size: 18px; padding: 12px 14px; }
+  #displayTools button.on { background: linear-gradient(var(--fg-faint), var(--fg-faint)) var(--bg); }
+  #displayTools.gone { opacity: 0; pointer-events: none; }
+  #tapHint {
+    position: fixed; left: 0; right: 0; margin: 0 auto; width: max-content;
+    bottom: max(4px, env(safe-area-inset-bottom));
+    padding: 8px 16px; border: 0;
+    font-weight: 400; font-size: 16px; color: var(--fg-dim);
+    transition: opacity .6s;
+  }
+  #tapHint.gone { opacity: 0; pointer-events: none; }
   /* ---------- 安裝到主畫面（瀏覽器允許安裝、或 iPhone/iPad 還沒加入主畫面時才出現） ---------- */
   #installWrap { text-align: center; }
   #installWrap[hidden] { display: none; }
   #installBtn { font-size: 17px; padding: 10px 16px; }
+  #iosInstallHint svg { width: 1.3em; height: 1.3em; vertical-align: -.25em; }
   #iosInstallHint { margin: 8px 0 0; font-size: 15px; color: var(--fg-dim); line-height: 1.5; }
   /* ---------- 關於與常見問題（預設收合，不佔用第一屏操作空間） ---------- */
   #about {
     font-size: 14px; color: var(--fg-dim);
     border-top: 1px solid var(--fg-faint);
-    padding-top: 6px;
   }
   #about > summary {
     cursor: pointer; text-align: center; list-style: none;
-    padding: 4px 0; user-select: none; -webkit-user-select: none;
+    padding: 13px 0; user-select: none; -webkit-user-select: none;
   }
   #about > summary::-webkit-details-marker { display: none; }
   #about > summary::after { content: ' ▾'; }
@@ -257,7 +291,7 @@
 
   <div id="installWrap" hidden>
     <button id="installBtn" type="button" aria-controls="iosInstallHint">安裝到主畫面</button>
-    <p id="iosInstallHint" hidden>在 Safari 點「分享」⎋，再選「加入主畫面」</p>
+    <p id="iosInstallHint" hidden>在 Safari 點「分享」<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M8 10H5v11h14V10h-3"/></svg>，再選「加入主畫面」。找不到「分享」時，先點「⋯」。</p>
   </div>
 
   <details id="about">
@@ -265,14 +299,14 @@
     <div class="about-body">
       <h2>適用情境與功能特色</h2>
       <p>「看我說」是一款免費、免安裝、不需帳號的線上全螢幕大字輔助溝通工具（大字報）。無論是聽障或重聽人士、喉嚨不適或術後暫時無法發聲，或身處演唱會、工地、圖書館、醫院病房與隔著玻璃窗口溝通，只要打字就能以高對比黑底黃字楷體大字呈現給對方看。</p>
-      <p>內建字級上限切換（大／中／小）、一鍵全螢幕常用句與拖曳排序管理、JSON 匯出與匯入備份、最近說過紀錄、180° 畫面翻轉、螢幕常亮與草稿自動保存，所有資料僅儲存在你的瀏覽器本機，不傳送至任何伺服器。</p>
+      <p>內建字級上限切換（大／中／小，全螢幕時也能調整）、依詞語斷行、一鍵全螢幕常用句與拖曳排序管理、JSON 匯出與匯入備份、最近說過紀錄、180° 畫面翻轉、螢幕常亮與草稿自動保存，所有資料僅儲存在你的瀏覽器本機，不傳送至任何伺服器。</p>
 
       <h2>常見問題</h2>
       <h3>「看我說」需要安裝 App 或連網才能使用嗎？</h3>
       <p>不需要安裝 App，也不用註冊帳號。用手機或電腦瀏覽器打開網頁就能使用；開啟過一次後支援離線使用，按頁面下方的「安裝到主畫面」（或瀏覽器的「加入主畫面」），就能像原生 App 一樣從主畫面隨時開啟。</p>
 
       <h3>「翻轉」功能有什麼用途？</h3>
-      <p>開啟「翻轉」後，全螢幕顯示的文字會旋轉 180°，方便你將手機平放在桌上或櫃檯，直接讓對面的人正面閱讀大字內容。</p>
+      <p>開啟「翻轉」後，全螢幕顯示的文字會旋轉 180°，方便你將手機平放在桌上或櫃檯，直接讓對面的人正面閱讀大字內容。全螢幕時也可以用右上角的按鈕隨時切換。</p>
 
       <h3>我輸入的文字與常用句會上傳到伺服器嗎？</h3>
       <p>不會。所有輸入草稿、常用句與最近說過紀錄都只儲存在你裝置的瀏覽器本機（localStorage）中，完全保護隱私，並可在管理模式中匯出或匯入 JSON 備份。</p>
@@ -282,9 +316,13 @@
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastUndo" type="button" hidden>復原</button></div>
 
-<div id="display" role="button" tabindex="-1" aria-label="點一下返回輸入">
-  <p id="text" aria-live="polite"></p>
-  <div id="tapHint">點一下返回</div>
+<div id="display" role="dialog" aria-modal="true" aria-labelledby="text" tabindex="-1">
+  <p id="text"></p>
+  <div id="displayTools">
+    <button id="dSizeBtn" type="button" title="全螢幕文字的最大字級">字級：中</button>
+    <button id="dFlipBtn" type="button" title="把文字倒過來，給對面的人看" aria-pressed="false">翻轉</button>
+  </div>
+  <button id="tapHint" type="button">點一下返回</button>
 </div>
 
 <script>
@@ -349,6 +387,11 @@
     items.forEach((t, i) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'chip'; b.dataset.i = i; b.title = t;
+      if (onRemove) {
+        const grip = document.createElement('span');
+        grip.className = 'grip'; grip.setAttribute('aria-hidden', 'true');
+        b.appendChild(grip);
+      }
       const label = document.createElement('span');
       label.className = 't'; label.textContent = t.replace(/\n/g, ' ');
       b.appendChild(label);
@@ -407,8 +450,9 @@
     if (!phraseWrap.classList.contains('managing')) return;
     const chip = e.target.closest('.chip');
     if (!chip || e.target.classList.contains('x')) return;
+    // 滑鼠可以拖整句；觸控只有把手能拖，其他地方留給捲動
+    if (e.pointerType !== 'mouse' && !e.target.closest('.grip')) return;
     drag = { chip, x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
-    chip.setPointerCapture(e.pointerId);
   });
   phrasesEl.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -416,6 +460,8 @@
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
       drag.moved = true;
       drag.chip.classList.add('dragging');
+      // 由容器接手：拖曳中 chip 會被搬動，搬動會讓它自己的 capture 失效
+      try { phrasesEl.setPointerCapture(e.pointerId); } catch {}
     }
     e.preventDefault();
     const hit = document.elementFromPoint(e.clientX, e.clientY);
@@ -447,29 +493,78 @@
     renderHistory();
   }
 
+  // ---------- 依詞斷行 ----------
+  // 中文預設每個字之間都能換行，大字一行只有幾個字，常把「聽不到」「洗手間」拆開。
+  // 用瀏覽器內建的斷詞找出詞的邊界；收尾標點跟著前一個詞，開頭括號跟著後一個詞。
+  const segmenter = 'Segmenter' in Intl ? new Intl.Segmenter('zh-Hant', { granularity: 'word' }) : null;
+  function splitWords(t) {
+    if (!segmenter) return [t];
+    const out = [];
+    for (const { segment } of segmenter.segment(t)) {
+      const last = out.length - 1;
+      if (last >= 0 && (/^[\s\p{Pe}\p{Pf}\p{Pd}\p{Po}～]+$/u.test(segment) || /[\p{Ps}\p{Pi}]$/u.test(out[last]))) out[last] += segment;
+      else out.push(segment);
+    }
+    return out;
+  }
+  // 把詞併成子句：只在標點後面斷開
+  function joinClauses(words) {
+    const out = [];
+    let open = false;
+    for (const w of words) {
+      if (open) out[out.length - 1] += w; else out.push(w);
+      open = !/[，。、？！；：…,.?!;:]\s*$/.test(w);
+    }
+    return out;
+  }
+  // shownBreaks：可以換行的切法，由好到壞（子句、詞）
+  let shown = '', shownBreaks = [];
+  function setText(parts) {
+    text.classList.toggle('words', !!parts);
+    if (parts) text.replaceChildren(...parts.flatMap((w, i) => (i ? [document.createElement('wbr'), w] : [w])));
+    else text.textContent = shown;
+  }
+
   // ---------- 自動放到最大 ----------
+  // 在標點或詞之間斷行時，字會小一點（要放得下最長的一段）；小到不足一般斷行的這個比例就換下一種切法
+  const BREAK_MIN = 0.75, MIN_PX = 10;
   function fit() {
     if (!display.classList.contains('show')) return;
     display.classList.remove('overflow');
-    const pad = Math.max(16, Math.min(display.clientWidth, display.clientHeight) * 0.04);
-    const W = display.clientWidth - pad * 2;
-    const H = display.clientHeight - pad * 2;
+    const cs = getComputedStyle(display);
+    const W = display.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const H = display.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
     text.style.width = W + 'px';
-    const cap = Math.max(24, Math.min(W, H) * SIZES[size]);
-    let lo = 10, hi = cap;
-    for (let n = 0; n < 24 && hi - lo > 0.5; n++) {
-      const mid = (lo + hi) / 2;
-      text.style.fontSize = mid + 'px';
-      if (text.scrollWidth <= W + 0.5 && text.scrollHeight <= H + 0.5) lo = mid; else hi = mid;
+    const cap = Math.floor(Math.max(24, Math.min(W, H) * SIZES[size]));
+    const fitsAt = (px) => {
+      text.style.fontSize = px + 'px';
+      return text.scrollWidth <= W + 0.5 && text.scrollHeight <= H + 0.5;
+    };
+    // 放得下的最大整數字級；連最小的都放不下就回傳 0
+    const largest = () => {
+      if (fitsAt(cap)) return cap;
+      let lo = MIN_PX, hi = cap;
+      if (!fitsAt(lo)) return 0;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (fitsAt(mid)) lo = mid; else hi = mid;
+      }
+      return lo;
+    };
+    setText(null);
+    let px = largest();
+    if (px) {
+      let picked = false;
+      for (const parts of shownBreaks) {
+        setText(parts);
+        const p = largest();
+        if (p >= px * BREAK_MIN) { px = p; picked = true; break; }
+      }
+      if (!picked) setText(null);
     }
-    text.style.fontSize = Math.floor(lo) + 'px';
-    if (Math.floor(lo) >= Math.floor(cap) - 1) {
-      // 到上限時再確認一次放得下
-      text.style.fontSize = Math.floor(cap) + 'px';
-      if (text.scrollWidth > W + 0.5 || text.scrollHeight > H + 0.5) text.style.fontSize = Math.floor(lo) + 'px';
-    }
+    text.style.fontSize = (px || MIN_PX) + 'px';
     // 最小字級還是放不下：改成可以捲動
-    display.classList.toggle('overflow', text.scrollWidth > W + 0.5 || text.scrollHeight > H + 0.5);
+    display.classList.toggle('overflow', !px);
   }
   // 視窗大小、旋轉、字型晚到（霞鶩文楷是分段載入）都要重算，同一個畫格只算一次
   let fitFrame = 0;
@@ -480,11 +575,18 @@
 
   // ---------- 螢幕常亮 ----------
   let wakeLock = null;
+  const letGo = (lock) => { try { lock.release().catch(() => {}); } catch {} };
   async function keepAwake() {
-    try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+    try {
+      if (!('wakeLock' in navigator)) return;
+      const lock = await navigator.wakeLock.request('screen');
+      releaseAwake();
+      // 等待期間可能已經返回了：不要讓螢幕一直亮著
+      if (display.classList.contains('show')) wakeLock = lock; else letGo(lock);
+    } catch {}
   }
   function releaseAwake() {
-    try { wakeLock && wakeLock.release(); } catch {}
+    if (wakeLock) letGo(wakeLock);
     wakeLock = null;
   }
   document.addEventListener('visibilitychange', () => {
@@ -502,8 +604,9 @@
     t = (t ?? input.value).trim();
     if (!t) { input.focus(); return; }
     shownAt = Date.now();
-    text.textContent = t;
-    display.classList.toggle('flip', flipped);
+    shown = t;
+    const words = splitWords(t);
+    shownBreaks = words.length > 1 ? [joinClauses(words), words] : [];
     display.classList.add('show');
     input.blur();
     // 全螢幕時，底下的輸入畫面不能被 Tab 聚焦或被讀屏讀到
@@ -526,13 +629,26 @@
     tapHint.classList.remove('gone');
     clearTimeout(hintTimer);
     hintTimer = setTimeout(() => tapHint.classList.add('gone'), 1800);
+    wakeTools();
 
     fit();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleFit);
+  }
+
+  // 全螢幕右上角的字級／翻轉：出現後 4 秒淡出，鍵盤正聚焦在上面時不淡出
+  const displayTools = $('displayTools');
+  let toolsTimer = null;
+  function wakeTools() {
+    displayTools.classList.remove('gone');
+    clearTimeout(toolsTimer);
+    toolsTimer = setTimeout(() => {
+      if (displayTools.querySelector(':focus-visible')) wakeTools(); else displayTools.classList.add('gone');
+    }, 4000);
   }
 
   function hide() {
     if (!display.classList.contains('show')) return;
+    clearTimeout(toolsTimer);
     display.classList.remove('show', 'overflow');
     editor.inert = false;
     releaseAwake();
@@ -546,6 +662,18 @@
   }
 
   display.addEventListener('click', () => { if (!justShown()) hide(); });
+  display.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') wakeTools(); });
+  displayTools.addEventListener('focusin', wakeTools);
+  displayTools.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;   // 按鈕之間的空隙：照常返回
+    e.stopPropagation();
+    if (justShown()) return;
+    if (b.id === 'dSizeBtn') cycleSize(); else toggleFlip();
+    wakeTools();
+    // 用滑鼠或手指按的：焦點還給畫面，接著按 Enter 是返回而不是再切換一次
+    if (e.detail) display.focus({ preventScroll: true });
+  });
   document.addEventListener('fullscreenchange', () => {
     // 使用者用 Esc / 系統手勢離開全螢幕時，一起回到輸入畫面
     if (!document.fullscreenElement && enteredFullscreen) hide();
@@ -564,19 +692,31 @@
   document.addEventListener('keydown', (e) => {
     if (!display.classList.contains('show')) return;
     if (e.key === 'Escape') { e.preventDefault(); hide(); }
+    else if (displayTools.contains(e.target)) return;   // Enter／空白鍵交給按鈕自己
     else if ((e.key === 'Enter' || e.key === ' ') && !e.repeat && !justShown()) { e.preventDefault(); hide(); }
   });
 
   // ---------- 草稿（重新整理或分頁被回收後還原） ----------
-  input.value = store.get('draft', '');
+  const draft = store.get('draft', '');
+  input.value = typeof draft === 'string' ? draft : '';
   let draftTimer = null;
   const saveDraft = () => { clearTimeout(draftTimer); store.set('draft', input.value); };
-  input.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 300); });
+  let undoClear = null;   // 「清除」的復原；開始打新的字就作廢
+  input.addEventListener('input', () => {
+    clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 300);
+    if (undoFn && undoFn === undoClear) closeToast();
+  });
   window.addEventListener('pagehide', saveDraft);
 
   // ---------- 按鈕 ----------
   $('showBtn').addEventListener('click', () => show());
-  $('clearBtn').addEventListener('click', () => { input.value = ''; saveDraft(); input.focus(); });
+  $('clearBtn').addEventListener('click', () => {
+    const prev = input.value;
+    input.value = ''; saveDraft(); input.focus();
+    if (!prev.trim()) return;
+    undoClear = () => { input.value = prev; saveDraft(); input.focus(); };
+    notify('已清除', undoClear);
+  });
   const saveBtn = $('saveBtn');
   let savedTimer = null;
   saveBtn.addEventListener('click', () => {
@@ -587,23 +727,27 @@
     renderPhrases();
     phrasesEl.scrollLeft = 0;
     // 回饋：新加入的句子在最左邊
-    saveBtn.textContent = '已加入 ✓';
+    saveBtn.textContent = '已加入';   // 和「＋常用」一樣寬，按鈕不會跳動
     clearTimeout(savedTimer);
     savedTimer = setTimeout(() => { saveBtn.textContent = '＋常用'; }, 1200);
   });
-  const flipBtn = $('flipBtn');
+  // 字級、翻轉：輸入畫面和全螢幕各有一顆按鈕，共用同一個設定
   const syncFlip = () => {
-    flipBtn.classList.toggle('on', flipped);
-    flipBtn.setAttribute('aria-pressed', String(flipped));
-    flipBtn.textContent = flipped ? '翻轉：開' : '翻轉';
+    for (const b of [$('flipBtn'), $('dFlipBtn')]) {
+      b.classList.toggle('on', flipped);
+      b.setAttribute('aria-pressed', String(flipped));
+      b.textContent = flipped ? '翻轉：開' : '翻轉';
+    }
+    display.classList.toggle('flip', flipped);
   };
-  flipBtn.addEventListener('click', () => { flipped = !flipped; store.set('flipped', flipped); syncFlip(); });
-  const sizeBtn = $('sizeBtn');
-  const syncSize = () => { sizeBtn.textContent = '字級：' + size; };
-  sizeBtn.addEventListener('click', () => {
+  function toggleFlip() { flipped = !flipped; store.set('flipped', flipped); syncFlip(); }
+  $('flipBtn').addEventListener('click', toggleFlip);
+  const syncSize = () => { for (const b of [$('sizeBtn'), $('dSizeBtn')]) b.textContent = '字級：' + size; };
+  function cycleSize() {
     size = SIZE_ORDER[(SIZE_ORDER.indexOf(size) + 1) % SIZE_ORDER.length];
-    store.set('size', size); syncSize();
-  });
+    store.set('size', size); syncSize(); fit();
+  }
+  $('sizeBtn').addEventListener('click', cycleSize);
   $('manageBtn').addEventListener('click', (e) => {
     const on = phraseWrap.classList.toggle('managing');
     e.currentTarget.textContent = on ? '完成' : '管理';
@@ -611,7 +755,7 @@
     e.currentTarget.setAttribute('aria-pressed', String(on));
     // 固定字串，用 innerHTML 是為了「只給鍵盤看」的說明
     $('phraseLabel').innerHTML = on
-      ? '拖曳排序<span class="kb">（或 Alt+←→）</span> · 點 × 刪除'
+      ? '拖曳<span class="touch">左側圓點</span>排序<span class="kb">（或 Alt+←→）</span> · 點 × 刪除'
       : '常用句（點一下直接全螢幕）';
   });
   $('clearHistBtn').addEventListener('click', () => {
@@ -662,7 +806,8 @@
   // ---------- 手機鍵盤：iOS 不會因為鍵盤縮小版面，用 visualViewport 的高度撐輸入畫面 ----------
   const vv = window.visualViewport;
   if (vv) {
-    const syncVvh = () => document.documentElement.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+    // 乘上 scale：雙指放大時 height 會變小，但版面不該跟著縮
+    const syncVvh = () => document.documentElement.style.setProperty('--vvh', Math.round(vv.height * vv.scale) + 'px');
     vv.addEventListener('resize', syncVvh);
     syncVvh();
   }
@@ -721,7 +866,8 @@
   "browserRequirements": "需要啟用 JavaScript 的現代瀏覽器",
   "featureList": [
     "高對比黑底黃字楷體全螢幕自動縮放大字",
-    "大／中／小字級上限切換",
+    "大／中／小字級上限切換，全螢幕時也能調整",
+    "依標點與詞語斷行，不把詞拆成兩行",
     "常用句一鍵全螢幕、拖曳排序與 JSON 匯出匯入",
     "180 度畫面翻轉給對面的人閱讀",
     "全螢幕螢幕常亮（Wake Lock）",
@@ -753,7 +899,7 @@
       "name": "「翻轉」功能有什麼用途？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "開啟「翻轉」後，全螢幕顯示的文字會旋轉 180°，方便你將手機平放在桌上或櫃檯，直接讓對面的人正面閱讀大字內容。"
+        "text": "開啟「翻轉」後，全螢幕顯示的文字會旋轉 180°，方便你將手機平放在桌上或櫃檯，直接讓對面的人正面閱讀大字內容。全螢幕時也可以用右上角的按鈕隨時切換。"
       }
     },
     {
